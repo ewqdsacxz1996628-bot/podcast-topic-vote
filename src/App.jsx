@@ -1,6 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { initializeApp } from 'firebase/app';
-import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Compass,
   FolderOpen,
@@ -43,25 +41,30 @@ import {
   Mic,
   Trophy
 } from 'lucide-react';
+import { initializeApp } from 'firebase/app';
+import {
+  getFirestore,
+  doc,
+  onSnapshot,
+  setDoc
+} from 'firebase/firestore';
 
-// Firebase 雲端即時同步設定
+// Firebase 設定（與預約系統共用同一個專案，但使用獨立的集合 voteData）
 const firebaseConfig = {
-  apiKey: "AIzaSyAv2Ith1uPvRmBF2Gvxj4ITF7aiFyS-NgE",
-  authDomain: "podcast-topic-voting.firebaseapp.com",
-  projectId: "podcast-topic-voting",
-  storageBucket: "podcast-topic-voting.firebasestorage.app",
-  messagingSenderId: "483028799908",
-  appId: "1:483028799908:web:5ad0402893be3fcc9ab131",
-  measurementId: "G-SXZMM77V6E"
+  apiKey: 'AIzaSyALgP0Swqc281GlMAIEjpAr0PjX5vZUPK0',
+  authDomain: 'podcast-recording-time.firebaseapp.com',
+  projectId: 'podcast-recording-time',
+  storageBucket: 'podcast-recording-time.firebasestorage.app',
+  messagingSenderId: '98635439526',
+  appId: '1:98635439526:web:1591b0d8c24ca79ae78367',
+  measurementId: 'G-WN84G0VJ87'
 };
 
-const firebaseApp = initializeApp(firebaseConfig);
-const db = getFirestore(firebaseApp);
-const FIRESTORE_DOC_REF = doc(db, 'podcast_vote', 'main_event');
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const DOC_REF = doc(db, 'voteData', 'main');
 
-// 全新儲存鍵值（避免與舊版預約資料衝突）
-const STORAGE_KEY = 'topic_vote_system_v3';
-const LEGACY_STORAGE_KEYS = ['topic_vote_system_v2', 'topic_vote_system_v1'];
+// 僅參與者暱稱存於瀏覽器
 const USER_NAME_KEY = 'topic_vote_user_name_v1';
 
 // 預設三層範例資料：大方向 -> 主題 -> 小主題
@@ -231,75 +234,41 @@ const DEFAULT_DATA = {
 const generateId = (prefix = 'id') =>
   `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
-// 依第二層主題標題自動配對適合的圖示（取代原本的資料夾 icon）
+// 依第二層主題標題自動配對適合的圖示
 const getTopicIcon = (title) => {
   const t = String(title || '').toLowerCase();
-  if (t.includes('關係')) {
-    return Users;
-  }
-  if (t.includes('自我')) {
-    return User;
-  }
-  if (t.includes('情緒') || t.includes('壓力') || t.includes('焦慮') || t.includes('舒緩')) {
-    return Heart;
-  }
-  if (t.includes('節奏') || t.includes('能量') || t.includes('習慣') || t.includes('生活')) {
-    return Sparkles;
-  }
-  if (t.includes('界線') || t.includes('拒絕') || t.includes('保護')) {
-    return Shield;
-  }
-  if (t.includes('溝通') || t.includes('傾聽') || t.includes('對話') || t.includes('聊天')) {
-    return MessageCircle;
-  }
-  if (t.includes('旅') || t.includes('出國') || t.includes('景點') || t.includes('飛行')) {
-    return Plane;
-  }
-  if (t.includes('節日') || t.includes('過年') || t.includes('聖誕') || t.includes('慶祝') || t.includes('禮物')) {
-    return Gift;
-  }
-  if (t.includes('美食') || t.includes('吃') || t.includes('餐廳') || t.includes('料理')) {
-    return Utensils;
-  }
-  if (t.includes('工作') || t.includes('職場') || t.includes('職涯')) {
-    return Briefcase;
-  }
-  if (t.includes('音樂') || t.includes('歌')) {
-    return Music;
-  }
-  if (t.includes('書') || t.includes('閱讀') || t.includes('學習')) {
-    return BookOpen;
-  }
-  if (t.includes('電影') || t.includes('影劇') || t.includes('追劇')) {
-    return Film;
-  }
-  if (t.includes('咖啡') || t.includes('下午茶')) {
-    return Coffee;
-  }
-  if (t.includes('家庭') || t.includes('家人') || t.includes('居家')) {
-    return Home;
-  }
-  if (t.includes('健康') || t.includes('運動') || t.includes('早晨')) {
-    return Sun;
-  }
-  if (t.includes('podcast') || t.includes('錄音') || t.includes('聲音')) {
-    return Mic;
-  }
+  if (t.includes('關係')) return Users;
+  if (t.includes('自我')) return User;
+  if (t.includes('情緒') || t.includes('壓力') || t.includes('焦慮') || t.includes('舒緩')) return Heart;
+  if (t.includes('節奏') || t.includes('能量') || t.includes('習慣') || t.includes('生活')) return Sparkles;
+  if (t.includes('界線') || t.includes('拒絕') || t.includes('保護')) return Shield;
+  if (t.includes('溝通') || t.includes('傾聽') || t.includes('對話') || t.includes('聊天')) return MessageCircle;
+  if (t.includes('旅') || t.includes('出國') || t.includes('景點') || t.includes('飛行')) return Plane;
+  if (t.includes('節日') || t.includes('過年') || t.includes('聖誕') || t.includes('慶祝') || t.includes('禮物')) return Gift;
+  if (t.includes('美食') || t.includes('吃') || t.includes('餐廳') || t.includes('料理')) return Utensils;
+  if (t.includes('工作') || t.includes('職場') || t.includes('職涯')) return Briefcase;
+  if (t.includes('音樂') || t.includes('歌')) return Music;
+  if (t.includes('書') || t.includes('閱讀') || t.includes('學習')) return BookOpen;
+  if (t.includes('電影') || t.includes('影劇') || t.includes('追劇')) return Film;
+  if (t.includes('咖啡') || t.includes('下午茶')) return Coffee;
+  if (t.includes('家庭') || t.includes('家人') || t.includes('居家')) return Home;
+  if (t.includes('健康') || t.includes('運動') || t.includes('早晨')) return Sun;
+  if (t.includes('podcast') || t.includes('錄音') || t.includes('聲音')) return Mic;
   return Star;
 };
 
 // 依姓名穩定對應的莫蘭迪／焦糖奶茶暖色系標籤調色盤
 const PARTICIPANT_TAG_PALETTES = [
-  'bg-[#F7EFE6] border-[#E6D3BF] text-[#6B4E3B]', // 燕麥焦糖
-  'bg-[#F4EAE6] border-[#E3CDC4] text-[#7A4B3E]', // 肉桂拿鐵
-  'bg-[#EEF2EC] border-[#D3DDD0] text-[#465943]', // 鼠尾草綠
-  'bg-[#EEF0F4] border-[#D3D9E4] text-[#465266]', // 莫蘭迪藍灰
-  'bg-[#F6ECEF] border-[#E6CFD6] text-[#754856]', // 煙燻玫瑰
-  'bg-[#F7F2E2] border-[#E6DBB8] text-[#6E5C2E]', // 蜂蜜奶油
-  'bg-[#F0ECF4] border-[#D8CFE2] text-[#574966]', // 芋香奶茶
-  'bg-[#EBF3F2] border-[#CEE0DD] text-[#3F5E5A]', // 霧灰青瓷
-  'bg-[#F9EDE4] border-[#EAD0BE] text-[#804E2E]', // 烘焙杏仁
-  'bg-[#F2EFEA] border-[#DCD5CA] text-[#595044]'  // 暖石米灰
+  'bg-[#F7EFE6] border-[#E6D3BF] text-[#6B4E3B]',
+  'bg-[#F4EAE6] border-[#E3CDC4] text-[#7A4B3E]',
+  'bg-[#EEF2EC] border-[#D3DDD0] text-[#465943]',
+  'bg-[#EEF0F4] border-[#D3D9E4] text-[#465266]',
+  'bg-[#F6ECEF] border-[#E6CFD6] text-[#754856]',
+  'bg-[#F7F2E2] border-[#E6DBB8] text-[#6E5C2E]',
+  'bg-[#F0ECF4] border-[#D8CFE2] text-[#574966]',
+  'bg-[#EBF3F2] border-[#CEE0DD] text-[#3F5E5A]',
+  'bg-[#F9EDE4] border-[#EAD0BE] text-[#804E2E]',
+  'bg-[#F2EFEA] border-[#DCD5CA] text-[#595044]'
 ];
 
 const getParticipantTagStyle = (name) => {
@@ -324,36 +293,14 @@ const getNowString = () => {
 };
 
 export default function App() {
-  // 核心資料狀態（從 localStorage 初始化，並自動相容舊版鍵值以保留您先前的文字修改）
-  const [data, setData] = useState(() => {
-    try {
-      const keysToCheck = [STORAGE_KEY, ...LEGACY_STORAGE_KEYS];
-      for (const key of keysToCheck) {
-        const saved = localStorage.getItem(key);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (parsed && Array.isArray(parsed.directions)) {
-            return {
-              ...parsed,
-              eventTitle: parsed.eventTitle || 'Podcast 錄音主題投票'
-            };
-          }
-        }
-      }
-    } catch (error) {
-      console.error('讀取 localStorage 失敗:', error);
-    }
-    return DEFAULT_DATA;
-  });
-
-  // 標記是否為遠端同步更新，避免重複寫回 Firestore 造成迴圈
-  const isRemoteUpdateRef = useRef(false);
-  const [cloudStatus, setCloudStatus] = useState('connecting'); // 'connecting' | 'synced' | 'error'
+  // 核心資料狀態（改由 Firebase Firestore 即時同步）
+  const [data, setData] = useState(DEFAULT_DATA);
+  const [isLoading, setIsLoading] = useState(true);
 
   // 介面切換狀態
   const [activeTab, setActiveTab] = useState('front'); // 'front' | 'admin'
 
-  // 參與者目前暱稱狀態（從 localStorage 初始化）
+  // 參與者目前暱稱狀態
   const [userName, setUserName] = useState(() => {
     try {
       return localStorage.getItem(USER_NAME_KEY) || '';
@@ -364,10 +311,16 @@ export default function App() {
   const [welcomeNameInput, setWelcomeNameInput] = useState('');
   const [welcomeError, setWelcomeError] = useState('');
 
-  // 管理員活動基本設定表單
+  // 通知 Toast 狀態
+  const [toast, setToast] = useState(null);
+
+  // 自訂確認視窗狀態
+  const [confirmDialog, setConfirmDialog] = useState(null);
+
+  // 後台：活動資訊編輯表單
   const [eventForm, setEventForm] = useState({
-    eventTitle: data.eventTitle || '',
-    eventDescription: data.eventDescription || '',
+    eventTitle: data.eventTitle,
+    eventDescription: data.eventDescription,
     limitEnabled: Boolean(data.maxVotesPerUser && data.maxVotesPerUser > 0),
     maxVotesPerUser: data.maxVotesPerUser || 3,
     isLocked: Boolean(data.isLocked),
@@ -375,7 +328,7 @@ export default function App() {
     deadline: data.deadline || ''
   });
 
-  // 彈窗狀態：大方向、主題、小主題、確認對話框
+  // 後台：新增／編輯「大方向」彈窗
   const [directionModal, setDirectionModal] = useState({
     open: false,
     editingId: null,
@@ -383,6 +336,8 @@ export default function App() {
     description: '',
     error: ''
   });
+
+  // 後台／前台：新增／編輯「主題」彈窗
   const [topicModal, setTopicModal] = useState({
     open: false,
     directionId: null,
@@ -392,6 +347,8 @@ export default function App() {
     error: '',
     fromFront: false
   });
+
+  // 後台／前台：新增／編輯「小主題」彈窗
   const [subtopicModal, setSubtopicModal] = useState({
     open: false,
     directionId: null,
@@ -402,80 +359,63 @@ export default function App() {
     error: '',
     fromFront: false
   });
-  const [confirmDialog, setConfirmDialog] = useState(null);
 
-  // Toast 通知訊息
-  const [toast, setToast] = useState(null);
+  // 顯示 Toast 提示
+  const showToast = (message, type = 'success') => {
+    setToast({ message, type });
+    setTimeout(() => {
+      setToast((prev) => (prev && prev.message === message ? null : prev));
+    }, 3200);
+  };
 
-  // 資料變動時自動寫入 localStorage 並同步至 Firebase Firestore
+  // 監聽 Firebase 即時資料
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    } catch (error) {
-      console.error('寫入 localStorage 失敗:', error);
-    }
-
-    if (isRemoteUpdateRef.current) {
-      isRemoteUpdateRef.current = false;
-      return;
-    }
-
-    setDoc(FIRESTORE_DOC_REF, data)
-      .then(() => setCloudStatus('synced'))
-      .catch((err) => {
-        console.error('寫入 Firebase Firestore 失敗:', err);
-        setCloudStatus('error');
-      });
-  }, [data]);
-
-  // 監聽 Firebase Firestore 即時更新
-  useEffect(() => {
-    const unsubscribe = onSnapshot(
-      FIRESTORE_DOC_REF,
-      (snapshot) => {
-        if (snapshot.exists()) {
-          const remoteData = snapshot.data();
-          if (remoteData && Array.isArray(remoteData.directions)) {
-            isRemoteUpdateRef.current = true;
-            setData(remoteData);
-            setCloudStatus('synced');
-          }
+    const unsub = onSnapshot(
+      DOC_REF,
+      (snap) => {
+        if (snap.exists()) {
+          const remote = snap.data();
+          setData({
+            ...DEFAULT_DATA,
+            ...remote,
+            directions: Array.isArray(remote.directions) ? remote.directions : DEFAULT_DATA.directions
+          });
         } else {
-          // 第一次使用：將目前資料初始化寫入 Firestore
-          setDoc(FIRESTORE_DOC_REF, data)
-            .then(() => setCloudStatus('synced'))
-            .catch((err) => {
-              console.error('初始化 Firebase Firestore 失敗:', err);
-              setCloudStatus('error');
-            });
+          setDoc(DOC_REF, DEFAULT_DATA).catch((err) => {
+            console.error('初始化投票資料庫失敗:', err);
+          });
+          setData(DEFAULT_DATA);
         }
+        setIsLoading(false);
       },
       (err) => {
-        console.error('監聽 Firebase Firestore 失敗:', err);
-        setCloudStatus('error');
+        console.error('讀取 Firebase 失敗:', err);
+        setIsLoading(false);
       }
     );
-    return () => unsubscribe();
+    return () => unsub();
   }, []);
 
-  // 手動立即儲存所有設定與文字到 localStorage 與雲端
+  // 更新並同步寫入 Firebase
+  const updateData = (updater) => {
+    setData((prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      setDoc(DOC_REF, next).catch((err) => {
+        console.error('寫入 Firebase 失敗:', err);
+        showToast('同步雲端失敗，請稍後再試', 'error');
+      });
+      return next;
+    });
+  };
+
+  // 手動立即儲存到 Firebase
   const handleManualSave = () => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-      setDoc(FIRESTORE_DOC_REF, data)
-        .then(() => {
-          setCloudStatus('synced');
-          showToast('已手動儲存並同步至雲端！');
-        })
-        .catch((err) => {
-          console.error('雲端儲存失敗:', err);
-          setCloudStatus('error');
-          showToast('已存於本機，但雲端同步失敗（請確認 Firestore 規則）', 'error');
-        });
-    } catch (error) {
-      console.error('手動儲存失敗:', error);
-      showToast('儲存失敗，請確認瀏覽器是否允許 localStorage', 'error');
-    }
+    setDoc(DOC_REF, data)
+      .then(() => showToast('已立即同步儲存至雲端！'))
+      .catch((error) => {
+        console.error('手動儲存失敗:', error);
+        showToast('儲存失敗，請稍後再試', 'error');
+      });
   };
 
   // 同步活動資訊表單
@@ -490,14 +430,6 @@ export default function App() {
       deadline: data.deadline || ''
     });
   }, [data.eventTitle, data.eventDescription, data.maxVotesPerUser, data.isLocked, data.deadline]);
-
-  // 顯示 Toast 提示
-  const showToast = (message, type = 'success') => {
-    setToast({ message, type });
-    setTimeout(() => {
-      setToast((prev) => (prev && prev.message === message ? null : prev));
-    }, 3200);
-  };
 
   // 參與者輸入暱稱進入前台
   const handleEnterWithNickname = (e) => {
@@ -517,7 +449,7 @@ export default function App() {
     showToast(`你好，${trimmed}！歡迎參與主題投票`);
   };
 
-  // 更換暱稱（回到歡迎頁）
+  // 更換暱稱
   const handleChangeNickname = () => {
     setWelcomeNameInput(userName);
     setWelcomeError('');
@@ -530,7 +462,7 @@ export default function App() {
     setActiveTab('front');
   };
 
-  // 統計摘要：總小主題數、總票數、目前使用者已投票數
+  // 統計摘要
   const stats = useMemo(() => {
     let totalTopics = 0;
     let totalSubtopics = 0;
@@ -539,7 +471,7 @@ export default function App() {
     let myVotedCount = 0;
     const trimmedUser = userName.trim();
 
-    data.directions.forEach((dir) => {
+    (data.directions || []).forEach((dir) => {
       totalTopics += dir.topics.length;
       dir.topics.forEach((topic) => {
         totalSubtopics += topic.subtopics.length;
@@ -555,7 +487,7 @@ export default function App() {
     });
 
     return {
-      totalDirections: data.directions.length,
+      totalDirections: (data.directions || []).length,
       totalTopics,
       totalSubtopics,
       totalVotes,
@@ -569,7 +501,6 @@ export default function App() {
   const hasReachedUserLimit =
     maxVotesPerUser !== null && stats.myVotedCount >= maxVotesPerUser;
 
-  // 判斷目前是否已鎖定編輯或超過截止投票時間
   const isDeadlinePassed = useMemo(() => {
     if (!data.deadline) return false;
     const deadlineTime = new Date(data.deadline).getTime();
@@ -579,18 +510,16 @@ export default function App() {
 
   const isVotingClosed = Boolean(data.isLocked) || isDeadlinePassed;
 
-  // 格式化截止時間顯示
   const formattedDeadline = useMemo(() => {
     if (!data.deadline) return '';
     return data.deadline.replace('T', ' ').replace(/-/g, '/');
   }, [data.deadline]);
 
-  // 固定只取前兩個大方向呈現
   const displayedDirections = useMemo(() => {
-    return data.directions.slice(0, 2);
+    return (data.directions || []).slice(0, 2);
   }, [data.directions]);
 
-  // 直接投票（不需確認彈窗）
+  // 直接投票
   const handleDirectVote = (direction, topic, subtopic) => {
     const trimmedName = userName.trim();
     if (!trimmedName) return;
@@ -603,7 +532,7 @@ export default function App() {
       return;
     }
 
-    setData((prev) => ({
+    updateData((prev) => ({
       ...prev,
       directions: prev.directions.map((dir) => {
         if (dir.id !== direction.id) return dir;
@@ -615,7 +544,6 @@ export default function App() {
               ...t,
               subtopics: t.subtopics.map((sub) => {
                 if (sub.id !== subtopic.id) return sub;
-                // 避免重複投票
                 if (sub.votes.some((v) => v.name.trim() === trimmedName)) return sub;
                 return {
                   ...sub,
@@ -639,7 +567,7 @@ export default function App() {
     showToast(`已成功投給「${subtopic.title}」！`);
   };
 
-  // 取消／移除投票（前台取消自己或他人、後台移除）
+  // 取消／移除投票
   const requestRemoveVote = (directionId, topicId, subtopicId, subtopicTitle, vote) => {
     if (activeTab === 'front' && isVotingClosed) {
       showToast('目前已截止投票或鎖定編輯，無法取消投票', 'error');
@@ -650,7 +578,7 @@ export default function App() {
       description: `確定要移除「${vote.name}」對「${subtopicTitle}」的投票嗎？`,
       confirmLabel: '確定移除',
       onConfirm: () => {
-        setData((prev) => ({
+        updateData((prev) => ({
           ...prev,
           directions: prev.directions.map((dir) => {
             if (dir.id !== directionId) return dir;
@@ -702,7 +630,7 @@ export default function App() {
       }
       parsedDeadline = eventForm.deadline;
     }
-    setData((prev) => ({
+    updateData((prev) => ({
       ...prev,
       eventTitle: eventForm.eventTitle.trim(),
       eventDescription: eventForm.eventDescription.trim(),
@@ -713,7 +641,7 @@ export default function App() {
     showToast('已更新活動基本設定！');
   };
 
-  // ===== 後台：大方向 CRUD =====
+  // ===== 大方向 CRUD =====
   const openCreateDirectionModal = () => {
     setDirectionModal({ open: true, editingId: null, title: '', description: '', error: '' });
   };
@@ -736,7 +664,7 @@ export default function App() {
       return;
     }
     if (directionModal.editingId) {
-      setData((prev) => ({
+      updateData((prev) => ({
         ...prev,
         directions: prev.directions.map((dir) =>
           dir.id === directionModal.editingId
@@ -746,7 +674,7 @@ export default function App() {
       }));
       showToast('已更新大方向！');
     } else {
-      setData((prev) => ({
+      updateData((prev) => ({
         ...prev,
         directions: [
           ...prev.directions,
@@ -770,7 +698,7 @@ export default function App() {
       description: `確定要刪除「${dir.title}」嗎？此操作將一併移除底下的 ${topicCount} 個主題與所有小主題及投票紀錄。`,
       confirmLabel: '確定刪除',
       onConfirm: () => {
-        setData((prev) => ({
+        updateData((prev) => ({
           ...prev,
           directions: prev.directions.filter((d) => d.id !== dir.id)
         }));
@@ -780,7 +708,7 @@ export default function App() {
     });
   };
 
-  // ===== 後台／前台：主題 CRUD =====
+  // ===== 主題 CRUD =====
   const openCreateTopicModal = (directionId, fromFront = false) => {
     if (fromFront && isVotingClosed) {
       showToast('目前已截止投票或鎖定編輯，無法新增主題', 'error');
@@ -826,7 +754,7 @@ export default function App() {
       setTopicModal((prev) => ({ ...prev, error: '請輸入主題名稱' }));
       return;
     }
-    setData((prev) => ({
+    updateData((prev) => ({
       ...prev,
       directions: prev.directions.map((dir) => {
         if (dir.id !== topicModal.directionId) return dir;
@@ -886,7 +814,7 @@ export default function App() {
       description: `確定要刪除「${topic.title}」嗎？此操作將一併移除底下的 ${subCount} 個小主題與所有投票紀錄。`,
       confirmLabel: '確定刪除',
       onConfirm: () => {
-        setData((prev) => ({
+        updateData((prev) => ({
           ...prev,
           directions: prev.directions.map((dir) =>
             dir.id === directionId
@@ -900,7 +828,7 @@ export default function App() {
     });
   };
 
-  // ===== 後台／前台：小主題 CRUD =====
+  // ===== 小主題 CRUD =====
   const openCreateSubtopicModal = (directionId, topicId, fromFront = false) => {
     if (fromFront && isVotingClosed) {
       showToast('目前已截止投票或鎖定編輯，無法新增選項', 'error');
@@ -948,7 +876,7 @@ export default function App() {
       setSubtopicModal((prev) => ({ ...prev, error: '請輸入小主題名稱' }));
       return;
     }
-    setData((prev) => ({
+    updateData((prev) => ({
       ...prev,
       directions: prev.directions.map((dir) => {
         if (dir.id !== subtopicModal.directionId) return dir;
@@ -1014,7 +942,7 @@ export default function App() {
       description: `確定要刪除「${sub.title}」嗎？此操作將一併移除該小主題的 ${sub.votes.length} 筆投票紀錄。`,
       confirmLabel: '確定刪除',
       onConfirm: () => {
-        setData((prev) => ({
+        updateData((prev) => ({
           ...prev,
           directions: prev.directions.map((dir) => {
             if (dir.id !== directionId) return dir;
@@ -1041,14 +969,14 @@ export default function App() {
       description: '這將會清除您目前所有自訂的活動資訊、大方向、主題、小主題與投票紀錄，並還原成系統預設範例。',
       confirmLabel: '確認重設',
       onConfirm: () => {
-        setData(DEFAULT_DATA);
+        updateData(DEFAULT_DATA);
         setConfirmDialog(null);
         showToast('已還原為預設範例資料。');
       }
     });
   };
 
-  // 後台：匯出 JSON 備份（完整保存您調整好的文字與投票紀錄）
+  // 後台：匯出 JSON 備份
   const handleExportBackupJSON = () => {
     try {
       const jsonContent = JSON.stringify(data, null, 2);
@@ -1069,7 +997,7 @@ export default function App() {
     }
   };
 
-  // 後台：匯入 JSON 備份（還原先前保存的文字與資料）
+  // 後台：匯入 JSON 備份
   const handleImportBackupJSON = (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
@@ -1078,8 +1006,8 @@ export default function App() {
       try {
         const parsed = JSON.parse(event.target.result);
         if (parsed && Array.isArray(parsed.directions)) {
-          setData(parsed);
-          showToast('已成功匯入並還原您的文字與資料備份！');
+          updateData(parsed);
+          showToast('已成功匯入並同步至雲端！');
         } else {
           showToast('備份檔案格式不正確', 'error');
         }
@@ -1092,7 +1020,7 @@ export default function App() {
     e.target.value = '';
   };
 
-  // 後台：一鍵匯出 CSV（UTF-8 BOM 確保 Excel 開啟不亂碼）
+  // 後台：一鍵匯出 CSV
   const handleExportCSV = () => {
     try {
       const escapeCSV = (value) => {
@@ -1158,11 +1086,9 @@ export default function App() {
     }
   };
 
-  // 若處於前台模式且尚未輸入暱稱，顯示乾淨的歡迎與輸入暱稱頁面
   if (activeTab === 'front' && !userName) {
     return (
       <div className="min-h-screen bg-[#F7F4EF] text-[#2C332E] font-sans antialiased flex flex-col justify-between p-4 sm:p-6">
-        {/* 右上角低調管理後台入口 */}
         <div className="w-full max-w-5xl mx-auto flex justify-end">
           <button
             type="button"
@@ -1174,7 +1100,6 @@ export default function App() {
           </button>
         </div>
 
-        {/* 中央歡迎卡片 */}
         <main className="w-full max-w-lg mx-auto my-8">
           <div className="bg-white rounded-3xl border border-[#E4DFD6] shadow-[0_8px_30px_rgb(44,51,46,0.06)] p-6 sm:p-10 space-y-6">
             <div className="space-y-2.5">
@@ -1225,7 +1150,6 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#F7F4EF] text-[#2C332E] font-sans antialiased">
-      {/* 頂部導覽列 */}
       <header className="sticky top-0 z-30 bg-[#F7F4EF]/90 backdrop-blur-md border-b border-[#E4DFD6]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2 min-w-0">
@@ -1238,7 +1162,6 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            {/* 前台顯示目前使用者身分與更換暱稱按鈕 */}
             {userName && activeTab === 'front' && (
               <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-[#E4DFD6] text-xs shadow-sm">
                 <User className="w-3.5 h-3.5 text-[#C06C52]" />
@@ -1256,7 +1179,6 @@ export default function App() {
               </div>
             )}
 
-            {/* 前台／後台切換分頁 */}
             <nav className="flex items-center bg-[#EBE6DC] p-1 rounded-xl border border-[#DDD7CB] shrink-0">
               <button
                 type="button"
@@ -1288,10 +1210,14 @@ export default function App() {
       </header>
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-5">
-        {/* ==================== 參與者前台 ==================== */}
+        {isLoading && (
+          <div className="text-center py-4 text-xs text-[#647068]">
+            正在同步雲端投票資料...
+          </div>
+        )}
+
         {activeTab === 'front' && (
           <div className="space-y-4">
-            {/* 手機版顯示目前使用者身分列 */}
             <div className="sm:hidden flex items-center justify-between px-3.5 py-2 rounded-xl bg-white border border-[#E6D7C8] text-xs shadow-sm">
               <span className="flex items-center gap-1.5 text-[#6D5A4C]">
                 <User className="w-3.5 h-3.5 text-amber-700" />
@@ -1307,7 +1233,6 @@ export default function App() {
               </button>
             </div>
 
-            {/* 活動標題與總說明卡片 */}
             <section className="bg-white rounded-2xl border border-[#E4DFD6] px-5 py-4 shadow-[0_4px_20px_rgb(44,51,46,0.04)]">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-xl sm:text-2xl font-bold text-[#2C332E] tracking-tight">
@@ -1355,7 +1280,6 @@ export default function App() {
               )}
             </section>
 
-            {/* 三層架構呈現：兩個大方向 -> 主題卡片 -> 小主題投票列 */}
             {displayedDirections.length === 0 ? (
               <div className="bg-white rounded-2xl border border-dashed border-[#DFD1C4] p-10 text-center">
                 <Vote className="w-10 h-10 text-[#CBB7A6] mx-auto mb-3" />
@@ -1363,399 +1287,383 @@ export default function App() {
               </div>
             ) : (
               <div className="space-y-6 pt-1">
-                {displayedDirections.map((direction, dirIndex) => {
+                {displayedDirections.map((direction) => {
                   const DirectionIcon = getTopicIcon(direction.title);
-                  const dirIconToUse =
+                  const FinalDirectionIcon =
                     direction.title.includes('關係') || direction.title.includes('自我')
                       ? DirectionIcon
                       : Compass;
-                  const FinalDirectionIcon = dirIconToUse;
                   return (
-                  <section key={direction.id} className="space-y-3">
-                    {/* 第一層：大方向區塊標頭 */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b-2 border-[#DCD6CC]">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-8 h-8 rounded-lg bg-[#3D5245] text-[#FAF9F6] flex items-center justify-center shrink-0 shadow-sm">
-                          <FinalDirectionIcon className="w-4 h-4" />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="text-lg sm:text-xl font-bold text-[#2C332E]">
-                              {direction.title}
-                            </h3>
+                    <section key={direction.id} className="space-y-3">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b-2 border-[#DCD6CC]">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-8 h-8 rounded-lg bg-[#3D5245] text-[#FAF9F6] flex items-center justify-center shrink-0 shadow-sm">
+                            <FinalDirectionIcon className="w-4 h-4" />
                           </div>
-                          {direction.description && (
-                            <p className="text-xs sm:text-sm text-[#5C6660] mt-0.5 leading-snug">
-                              {direction.description}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                      {!isVotingClosed && (
-                        <button
-                          type="button"
-                          onClick={() => openCreateTopicModal(direction.id, true)}
-                          className="self-start sm:self-auto inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#3D5245] text-[#FAF9F6] hover:bg-[#2F4036] transition-colors shadow-sm shrink-0"
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                          <span>新增主題</span>
-                        </button>
-                      )}
-                    </div>
-
-                    {/* 該大方向前四高票小主題排行榜 */}
-                    {(() => {
-                      const topSubtopics = [];
-                      direction.topics.forEach((topic) => {
-                        topic.subtopics.forEach((sub) => {
-                          if (sub.votes.length > 0) {
-                            topSubtopics.push({
-                              id: sub.id,
-                              title: sub.title,
-                              topicTitle: topic.title,
-                              votesCount: sub.votes.length
-                            });
-                          }
-                        });
-                      });
-                      topSubtopics.sort((a, b) => b.votesCount - a.votesCount);
-                      const topFour = topSubtopics.slice(0, 4);
-
-                      if (topFour.length === 0) return null;
-
-                      return (
-                        <div className="bg-gradient-to-br from-[#F2F5F1] to-[#EFEAE1] rounded-xl border border-[#DCE0D8] p-3 shadow-sm">
-                          <div className="flex items-center gap-1.5 mb-2">
-                            <Trophy className="w-3.5 h-3.5 text-[#C06C52] shrink-0" />
-                            <h4 className="text-xs font-bold text-[#2C332E]">
-                              目前前四高票
-                            </h4>
-                          </div>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-                            {topFour.map((item, idx) => (
-                              <div
-                                key={item.id}
-                                className="bg-white rounded-lg border border-[#E4DFD6] px-2.5 py-2 flex items-center gap-2 shadow-sm"
-                              >
-                                <span
-                                  className={`inline-flex items-center justify-center w-5 h-5 rounded-full text-[11px] font-bold shrink-0 ${
-                                    idx === 0
-                                      ? 'bg-[#C06C52] text-white'
-                                      : idx === 1
-                                      ? 'bg-[#3D5245] text-white'
-                                      : idx === 2
-                                      ? 'bg-[#7A9182] text-white'
-                                      : 'bg-[#E6E2DA] text-[#5C6660]'
-                                  }`}
-                                >
-                                  {idx + 1}
-                                </span>
-                                <div className="min-w-0 flex-1">
-                                  <p className="text-xs font-bold text-[#2C332E] truncate">
-                                    {item.title}
-                                  </p>
-                                  <span className="text-[10px] text-[#7A847D] truncate block">
-                                    {item.topicTitle}
-                                  </span>
-                                </div>
-                                <span className="text-[11px] font-bold text-[#A5553E] bg-[#FDF3F0] px-1.5 py-0.5 rounded-full border border-[#F0D5CC] shrink-0">
-                                  {item.votesCount} 票
-                                </span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      );
-                    })()}
-
-                    {/* 第二層：主題卡片列表 */}
-                    {direction.topics.length === 0 ? (
-                      <div className="bg-white/70 rounded-xl border border-dashed border-[#DFD1C4] p-4 text-center text-xs text-[#8B7361]">
-                        此方向下尚未新增主題
-                      </div>
-                    ) : (
-                      <div className="space-y-3">
-                        {direction.topics.map((topic) => {
-                          const TopicIcon = getTopicIcon(topic.title);
-                          return (
-                          <div
-                            key={topic.id}
-                            className="bg-white rounded-xl border border-[#E4DFD6] shadow-[0_2px_12px_rgb(44,51,46,0.04)] overflow-hidden"
-                          >
-                            {/* 主題標頭 */}
-                            <div className="px-4 py-2.5 bg-[#F0F3EE] border-b border-[#E1E6DE] space-y-1">
-                              <div className="flex flex-wrap items-center justify-between gap-2">
-                                <div className="flex flex-wrap items-center gap-2 min-w-0">
-                                  <TopicIcon className="w-4 h-4 text-[#C06C52] shrink-0" />
-                                  <h4 className="text-sm sm:text-base font-bold text-[#2C332E]">
-                                    {topic.title}
-                                  </h4>
-                                  {topic.createdBy && (
-                                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-white text-[#7A6454] border border-[#E6D7C8]">
-                                      由 {topic.createdBy} 新增
-                                    </span>
-                                  )}
-                                  {!isVotingClosed &&
-                                    topic.createdBy &&
-                                    topic.createdBy.trim() === userName.trim() && (
-                                      <div className="inline-flex items-center gap-1">
-                                        <button
-                                          type="button"
-                                          onClick={() =>
-                                            openEditTopicModal(direction.id, topic, true)
-                                          }
-                                          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-white border border-[#DFD1C4] text-[#6D5A4C] hover:text-[#3E2F26] hover:bg-[#F5EDE4] transition-colors"
-                                        >
-                                          <Edit3 className="w-2.5 h-2.5" />
-                                          <span>編輯</span>
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() =>
-                                            requestDeleteTopic(direction.id, topic, true)
-                                          }
-                                          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-white border border-[#DFD1C4] text-rose-600 hover:bg-rose-50 hover:border-rose-200 transition-colors"
-                                        >
-                                          <Trash2 className="w-2.5 h-2.5" />
-                                          <span>刪除</span>
-                                        </button>
-                                      </div>
-                                    )}
-                                </div>
-                                <div className="flex items-center gap-1.5 shrink-0">
-                                  {!isVotingClosed && (
-                                    <button
-                                      type="button"
-                                      onClick={() => openCreateSubtopicModal(direction.id, topic.id, true)}
-                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#3D5245] text-[#FAF9F6] hover:bg-[#2F4036] transition-colors shadow-sm"
-                                    >
-                                      <Plus className="w-3 h-3" />
-                                      <span>新增小主題</span>
-                                    </button>
-                                  )}
-                                  <span className="text-[11px] font-medium text-[#5C6660] bg-white px-2 py-0.5 rounded-full border border-[#DCE0D8] shrink-0">
-                                    {topic.subtopics.length} 項
-                                  </span>
-                                </div>
-                              </div>
-                              {topic.description && (
-                                <div className="flex items-start gap-1.5 text-xs text-[#5C493C] leading-snug">
-                                  <Info className="w-3.5 h-3.5 text-amber-700/70 shrink-0 mt-0.5" />
-                                  <p>{topic.description}</p>
-                                </div>
-                              )}
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h3 className="text-lg sm:text-xl font-bold text-[#2C332E]">
+                                {direction.title}
+                              </h3>
                             </div>
+                            {direction.description && (
+                              <p className="text-xs sm:text-sm text-[#5C6660] mt-0.5 leading-snug">
+                                {direction.description}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                        {!isVotingClosed && (
+                          <button
+                            type="button"
+                            onClick={() => openCreateTopicModal(direction.id, true)}
+                            className="self-start sm:self-auto inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#3D5245] text-[#FAF9F6] hover:bg-[#2F4036] transition-colors shadow-sm shrink-0"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>新增主題</span>
+                          </button>
+                        )}
+                      </div>
 
-                            {/* 第三層：小主題投票列 */}
-                            {topic.subtopics.length === 0 ? (
-                              <div className="p-4 text-center text-xs text-[#8B7361]">
-                                此主題下尚未新增可投票的小主題
-                              </div>
-                            ) : (
-                              <div className="divide-y divide-[#F0E6DC]">
-                                {topic.subtopics.map((sub) => {
-                                  const voteCount = sub.votes.length;
-                                  const myVote = sub.votes.find(
-                                    (v) => v.name.trim() === userName.trim()
-                                  );
-                                  const isVotedByMe = Boolean(myVote);
-                                  const ratioPct =
-                                    stats.totalVotes > 0
-                                      ? Math.round((voteCount / stats.totalVotes) * 100)
-                                      : 0;
-                                  const barPct =
-                                    stats.maxSubtopicVotes > 0
-                                      ? Math.round((voteCount / stats.maxSubtopicVotes) * 100)
-                                      : 0;
+                      {(() => {
+                        const topSubtopics = [];
+                        direction.topics.forEach((topic) => {
+                          topic.subtopics.forEach((sub) => {
+                            if (sub.votes.length > 0) {
+                              topSubtopics.push({
+                                id: sub.id,
+                                title: sub.title,
+                                topicTitle: topic.title,
+                                votesCount: sub.votes.length
+                              });
+                            }
+                          });
+                        });
+                        topSubtopics.sort((a, b) => b.votesCount - a.votesCount);
+                        const topFour = topSubtopics.slice(0, 4);
 
-                                  return (
-                                    <div
-                                      key={sub.id}
-                                      className={`px-4 py-3 transition-colors ${
-                                        isVotedByMe
-                                          ? 'bg-[#F2F7F3]'
-                                          : 'hover:bg-[#FAF9F6]'
-                                      }`}
-                                    >
-                                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                        {/* 左側：小主題名稱、說明、票數進度條、投票名單 */}
-                                        <div className="flex-1 space-y-1.5 min-w-0">
-                                          <div className="flex flex-wrap items-center gap-2">
-                                            <h5 className="text-sm sm:text-base font-bold text-[#2C332E]">
-                                              {sub.title}
-                                            </h5>
-                                            {sub.createdBy && (
-                                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[#F0F3EE] text-[#5C6660] border border-[#DCE0D8]">
-                                                由 {sub.createdBy} 新增
-                                              </span>
-                                            )}
-                                            {isVotedByMe && (
-                                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#3D5245] text-[#FAF9F6] shadow-sm">
-                                                <CheckCircle2 className="w-2.5 h-2.5" />
-                                                你已投票
-                                              </span>
-                                            )}
-                                            {!isVotingClosed &&
-                                              sub.createdBy &&
-                                              sub.createdBy.trim() === userName.trim() && (
-                                                <div className="inline-flex items-center gap-1">
-                                                  <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                      openEditSubtopicModal(direction.id, topic.id, sub, true)
-                                                    }
-                                                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-white border border-[#DFD1C4] text-[#6D5A4C] hover:text-[#3E2F26] hover:bg-[#FAF5EE] transition-colors"
-                                                  >
-                                                    <Edit3 className="w-2.5 h-2.5" />
-                                                    <span>編輯</span>
-                                                  </button>
-                                                  <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                      requestDeleteSubtopic(direction.id, topic.id, sub, true)
-                                                    }
-                                                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-white border border-[#DFD1C4] text-rose-600 hover:bg-rose-50 hover:border-rose-200 transition-colors"
-                                                  >
-                                                    <Trash2 className="w-2.5 h-2.5" />
-                                                    <span>刪除</span>
-                                                  </button>
-                                                </div>
-                                              )}
+                        if (topFour.length === 0) return null;
+
+                        return (
+                          <div className="bg-gradient-to-br from-[#F2F5F1] to-[#EFEAE1] rounded-xl border border-[#DCE0D8] p-3 shadow-sm">
+                            <div className="flex items-center gap-1.5 mb-2">
+                              <Trophy className="w-3.5 h-3.5 text-[#C06C52] shrink-0" />
+                              <h4 className="text-xs font-bold text-[#2C332E]">
+                                目前前四高票
+                              </h4>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                              {topFour.map((item, idx) => (
+                                <div
+                                  key={item.id}
+                                  className="bg-white rounded-lg border border-[#E4DFD6] px-2.5 py-2 flex items-center gap-2 shadow-sm"
+                                >
+                                  <span
+                                    className={`inline-flex items-center justify-center w-5 h-5 rounded-full text-[11px] font-bold shrink-0 ${
+                                      idx === 0
+                                        ? 'bg-[#C06C52] text-white'
+                                        : idx === 1
+                                        ? 'bg-[#3D5245] text-white'
+                                        : idx === 2
+                                        ? 'bg-[#7A9182] text-white'
+                                        : 'bg-[#E6E2DA] text-[#5C6660]'
+                                    }`}
+                                  >
+                                    {idx + 1}
+                                  </span>
+                                  <div className="min-w-0 flex-1">
+                                    <p className="text-xs font-bold text-[#2C332E] truncate">
+                                      {item.title}
+                                    </p>
+                                    <span className="text-[10px] text-[#7A847D] truncate block">
+                                      {item.topicTitle}
+                                    </span>
+                                  </div>
+                                  <span className="text-[11px] font-bold text-[#A5553E] bg-[#FDF3F0] px-1.5 py-0.5 rounded-full border border-[#F0D5CC] shrink-0">
+                                    {item.votesCount} 票
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })()}
+
+                      {direction.topics.length === 0 ? (
+                        <div className="bg-white/70 rounded-xl border border-dashed border-[#DFD1C4] p-4 text-center text-xs text-[#8B7361]">
+                          此方向下尚未新增主題
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
+                          {direction.topics.map((topic) => {
+                            const TopicIcon = getTopicIcon(topic.title);
+                            return (
+                              <div
+                                key={topic.id}
+                                className="bg-white rounded-xl border border-[#E4DFD6] shadow-[0_2px_12px_rgb(44,51,46,0.04)] overflow-hidden"
+                              >
+                                <div className="px-4 py-2.5 bg-[#F0F3EE] border-b border-[#E1E6DE] space-y-1">
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div className="flex flex-wrap items-center gap-2 min-w-0">
+                                      <TopicIcon className="w-4 h-4 text-[#C06C52] shrink-0" />
+                                      <h4 className="text-sm sm:text-base font-bold text-[#2C332E]">
+                                        {topic.title}
+                                      </h4>
+                                      {topic.createdBy && (
+                                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-white text-[#7A6454] border border-[#E6D7C8]">
+                                          由 {topic.createdBy} 新增
+                                        </span>
+                                      )}
+                                      {!isVotingClosed &&
+                                        topic.createdBy &&
+                                        topic.createdBy.trim() === userName.trim() && (
+                                          <div className="inline-flex items-center gap-1">
+                                            <button
+                                              type="button"
+                                              onClick={() => openEditTopicModal(direction.id, topic, true)}
+                                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-white border border-[#DFD1C4] text-[#6D5A4C] hover:text-[#3E2F26] hover:bg-[#F5EDE4] transition-colors"
+                                            >
+                                              <Edit3 className="w-2.5 h-2.5" />
+                                              <span>編輯</span>
+                                            </button>
+                                            <button
+                                              type="button"
+                                              onClick={() => requestDeleteTopic(direction.id, topic, true)}
+                                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-white border border-[#DFD1C4] text-rose-600 hover:bg-rose-50 hover:border-rose-200 transition-colors"
+                                            >
+                                              <Trash2 className="w-2.5 h-2.5" />
+                                              <span>刪除</span>
+                                            </button>
                                           </div>
+                                        )}
+                                    </div>
+                                    <div className="flex items-center gap-1.5 shrink-0">
+                                      {!isVotingClosed && (
+                                        <button
+                                          type="button"
+                                          onClick={() => openCreateSubtopicModal(direction.id, topic.id, true)}
+                                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#3D5245] text-[#FAF9F6] hover:bg-[#2F4036] transition-colors shadow-sm"
+                                        >
+                                          <Plus className="w-3 h-3" />
+                                          <span>新增小主題</span>
+                                        </button>
+                                      )}
+                                      <span className="text-[11px] font-medium text-[#5C6660] bg-white px-2 py-0.5 rounded-full border border-[#DCE0D8] shrink-0">
+                                        {topic.subtopics.length} 項
+                                      </span>
+                                    </div>
+                                  </div>
+                                  {topic.description && (
+                                    <div className="flex items-start gap-1.5 text-xs text-[#5C493C] leading-snug">
+                                      <Info className="w-3.5 h-3.5 text-amber-700/70 shrink-0 mt-0.5" />
+                                      <p>{topic.description}</p>
+                                    </div>
+                                  )}
+                                </div>
 
-                                          {sub.description && (
-                                            <p className="text-xs text-[#6D5A4C] leading-snug">
-                                              {sub.description}
-                                            </p>
-                                          )}
+                                {topic.subtopics.length === 0 ? (
+                                  <div className="p-4 text-center text-xs text-[#8B7361]">
+                                    此主題下尚未新增可投票的小主題
+                                  </div>
+                                ) : (
+                                  <div className="divide-y divide-[#F0E6DC]">
+                                    {topic.subtopics.map((sub) => {
+                                      const voteCount = sub.votes.length;
+                                      const myVote = sub.votes.find(
+                                        (v) => v.name.trim() === userName.trim()
+                                      );
+                                      const isVotedByMe = Boolean(myVote);
+                                      const ratioPct =
+                                        stats.totalVotes > 0
+                                          ? Math.round((voteCount / stats.totalVotes) * 100)
+                                          : 0;
+                                      const barPct =
+                                        stats.maxSubtopicVotes > 0
+                                          ? Math.round((voteCount / stats.maxSubtopicVotes) * 100)
+                                          : 0;
 
-                                          {/* 票數、進度條與投票名單（精簡併列） */}
-                                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                                            <div className="flex items-center gap-2 min-w-[160px] max-w-[220px] flex-1">
-                                              <span className="flex items-center gap-1 text-[11px] font-medium text-[#5C493C] shrink-0">
-                                                <Users className="w-3 h-3 text-[#A48B78]" />
-                                                <strong className="text-[#3E2F26]">{voteCount}</strong> 票
-                                                <span className="text-[#8B7361]">({ratioPct}%)</span>
-                                              </span>
-                                              <div className="flex-1 h-1.5 bg-[#EAE6DE] rounded-full overflow-hidden">
-                                                <div
-                                                  className={`h-full rounded-full transition-all duration-500 ${
-                                                    isVotedByMe ? 'bg-[#C06C52]' : 'bg-[#6F8777]'
-                                                  }`}
-                                                  style={{ width: `${barPct}%` }}
-                                                />
+                                      return (
+                                        <div
+                                          key={sub.id}
+                                          className={`px-4 py-3 transition-colors ${
+                                            isVotedByMe ? 'bg-[#F2F7F3]' : 'hover:bg-[#FAF9F6]'
+                                          }`}
+                                        >
+                                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                            <div className="flex-1 space-y-1.5 min-w-0">
+                                              <div className="flex flex-wrap items-center gap-2">
+                                                <h5 className="text-sm sm:text-base font-bold text-[#2C332E]">
+                                                  {sub.title}
+                                                </h5>
+                                                {sub.createdBy && (
+                                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[#F0F3EE] text-[#5C6660] border border-[#DCE0D8]">
+                                                    由 {sub.createdBy} 新增
+                                                  </span>
+                                                )}
+                                                {isVotedByMe && (
+                                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#3D5245] text-[#FAF9F6] shadow-sm">
+                                                    <CheckCircle2 className="w-2.5 h-2.5" />
+                                                    你已投票
+                                                  </span>
+                                                )}
+                                                {!isVotingClosed &&
+                                                  sub.createdBy &&
+                                                  sub.createdBy.trim() === userName.trim() && (
+                                                    <div className="inline-flex items-center gap-1">
+                                                      <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                          openEditSubtopicModal(direction.id, topic.id, sub, true)
+                                                        }
+                                                        className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-white border border-[#DFD1C4] text-[#6D5A4C] hover:text-[#3E2F26] hover:bg-[#FAF5EE] transition-colors"
+                                                      >
+                                                        <Edit3 className="w-2.5 h-2.5" />
+                                                        <span>編輯</span>
+                                                      </button>
+                                                      <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                          requestDeleteSubtopic(direction.id, topic.id, sub, true)
+                                                        }
+                                                        className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-white border border-[#DFD1C4] text-rose-600 hover:bg-rose-50 hover:border-rose-200 transition-colors"
+                                                      >
+                                                        <Trash2 className="w-2.5 h-2.5" />
+                                                        <span>刪除</span>
+                                                      </button>
+                                                    </div>
+                                                  )}
+                                              </div>
+
+                                              {sub.description && (
+                                                <p className="text-xs text-[#6D5A4C] leading-snug">
+                                                  {sub.description}
+                                                </p>
+                                              )}
+
+                                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                                                <div className="flex items-center gap-2 min-w-[160px] max-w-[220px] flex-1">
+                                                  <span className="flex items-center gap-1 text-[11px] font-medium text-[#5C493C] shrink-0">
+                                                    <Users className="w-3 h-3 text-[#A48B78]" />
+                                                    <strong className="text-[#3E2F26]">{voteCount}</strong> 票
+                                                    <span className="text-[#8B7361]">({ratioPct}%)</span>
+                                                  </span>
+                                                  <div className="flex-1 h-1.5 bg-[#EAE6DE] rounded-full overflow-hidden">
+                                                    <div
+                                                      className={`h-full rounded-full transition-all duration-500 ${
+                                                        isVotedByMe ? 'bg-[#C06C52]' : 'bg-[#6F8777]'
+                                                      }`}
+                                                      style={{ width: `${barPct}%` }}
+                                                    />
+                                                  </div>
+                                                </div>
+
+                                                {sub.votes.length > 0 && (
+                                                  <div className="flex flex-wrap items-center gap-1">
+                                                    {sub.votes.map((v) => {
+                                                      const isMe = v.name.trim() === userName.trim();
+                                                      const tagColorClass = getParticipantTagStyle(v.name);
+                                                      return (
+                                                        <span
+                                                          key={v.id}
+                                                          className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md border text-[11px] font-medium transition-shadow ${tagColorClass} ${
+                                                            isMe ? 'ring-1 ring-[#4A3528]/30 shadow-sm' : ''
+                                                          }`}
+                                                          title={v.note ? `備註：${v.note}` : '點擊右側 × 可取消投票'}
+                                                        >
+                                                          <span>
+                                                            {v.name}
+                                                            {isMe ? ' (你)' : ''}
+                                                          </span>
+                                                          {!isVotingClosed && (
+                                                            <button
+                                                              type="button"
+                                                              onClick={() =>
+                                                                requestRemoveVote(
+                                                                  direction.id,
+                                                                  topic.id,
+                                                                  sub.id,
+                                                                  sub.title,
+                                                                  v
+                                                                )
+                                                              }
+                                                              className="opacity-60 hover:opacity-100 hover:text-rose-600 transition-all p-0.5 rounded-full hover:bg-white/60"
+                                                              aria-label={`取消 ${v.name} 的投票`}
+                                                            >
+                                                              <X className="w-2.5 h-2.5" />
+                                                            </button>
+                                                          )}
+                                                        </span>
+                                                      );
+                                                    })}
+                                                  </div>
+                                                )}
                                               </div>
                                             </div>
 
-                                            {/* 已投票名單標籤（有票時才顯示） */}
-                                            {sub.votes.length > 0 && (
-                                              <div className="flex flex-wrap items-center gap-1">
-                                                {sub.votes.map((v) => {
-                                                  const isMe = v.name.trim() === userName.trim();
-                                                  const tagColorClass = getParticipantTagStyle(v.name);
-                                                  return (
-                                                    <span
-                                                      key={v.id}
-                                                      className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md border text-[11px] font-medium transition-shadow ${tagColorClass} ${
-                                                        isMe ? 'ring-1 ring-[#4A3528]/30 shadow-sm' : ''
-                                                      }`}
-                                                      title={v.note ? `備註：${v.note}` : '點擊右側 × 可取消投票'}
-                                                    >
-                                                      <span>
-                                                        {v.name}
-                                                        {isMe ? ' (你)' : ''}
-                                                      </span>
-                                                      {!isVotingClosed && (
-                                                        <button
-                                                          type="button"
-                                                          onClick={() =>
-                                                            requestRemoveVote(
-                                                              direction.id,
-                                                              topic.id,
-                                                              sub.id,
-                                                              sub.title,
-                                                              v
-                                                            )
-                                                          }
-                                                          className="opacity-60 hover:opacity-100 hover:text-rose-600 transition-all p-0.5 rounded-full hover:bg-white/60"
-                                                          aria-label={`取消 ${v.name} 的投票`}
-                                                        >
-                                                          <X className="w-2.5 h-2.5" />
-                                                        </button>
-                                                      )}
-                                                    </span>
-                                                  );
-                                                })}
-                                              </div>
-                                            )}
+                                            <div className="shrink-0 flex sm:justify-end">
+                                              {isVotingClosed ? (
+                                                <button
+                                                  type="button"
+                                                  disabled
+                                                  className="w-full sm:w-auto py-1.5 px-3.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 bg-[#F2E9DF] text-[#B09B8A] cursor-not-allowed border border-[#E6D7C8]"
+                                                >
+                                                  <Lock className="w-3.5 h-3.5" />
+                                                  <span>{isVotedByMe ? '已鎖定' : '已截止'}</span>
+                                                </button>
+                                              ) : isVotedByMe ? (
+                                                <button
+                                                  type="button"
+                                                  onClick={() =>
+                                                    requestRemoveVote(
+                                                      direction.id,
+                                                      topic.id,
+                                                      sub.id,
+                                                      sub.title,
+                                                      myVote
+                                                    )
+                                                  }
+                                                  className="w-full sm:w-auto py-1.5 px-3.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 transition-all bg-rose-50/80 hover:bg-rose-100 text-rose-700 border border-rose-200/80"
+                                                >
+                                                  <X className="w-3.5 h-3.5" />
+                                                  <span>取消投票</span>
+                                                </button>
+                                              ) : (
+                                                <button
+                                                  type="button"
+                                                  disabled={hasReachedUserLimit}
+                                                  onClick={() => handleDirectVote(direction, topic, sub)}
+                                                  className={`w-full sm:w-auto py-1.5 px-3.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 transition-all ${
+                                                    hasReachedUserLimit
+                                                      ? 'bg-[#EAE6DE] text-[#9BA39D] cursor-not-allowed border border-[#DCD6CC]'
+                                                      : 'bg-[#3D5245] hover:bg-[#2F4036] active:scale-[0.99] text-[#FAF9F6] shadow-sm'
+                                                  }`}
+                                                >
+                                                  {hasReachedUserLimit ? (
+                                                    <>
+                                                      <AlertCircle className="w-3.5 h-3.5" />
+                                                      <span>已達上限</span>
+                                                    </>
+                                                  ) : (
+                                                    <>
+                                                      <ThumbsUp className="w-3.5 h-3.5" />
+                                                      <span>我要投票</span>
+                                                    </>
+                                                  )}
+                                                </button>
+                                              )}
+                                            </div>
                                           </div>
                                         </div>
-
-                                        {/* 右側：投票／取消投票按鈕 */}
-                                        <div className="shrink-0 flex sm:justify-end">
-                                          {isVotingClosed ? (
-                                            <button
-                                              type="button"
-                                              disabled
-                                              className="w-full sm:w-auto py-1.5 px-3.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 bg-[#F2E9DF] text-[#B09B8A] cursor-not-allowed border border-[#E6D7C8]"
-                                            >
-                                              <Lock className="w-3.5 h-3.5" />
-                                              <span>{isVotedByMe ? '已鎖定' : '已截止'}</span>
-                                            </button>
-                                          ) : isVotedByMe ? (
-                                            <button
-                                              type="button"
-                                              onClick={() =>
-                                                requestRemoveVote(
-                                                  direction.id,
-                                                  topic.id,
-                                                  sub.id,
-                                                  sub.title,
-                                                  myVote
-                                                )
-                                              }
-                                              className="w-full sm:w-auto py-1.5 px-3.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 transition-all bg-rose-50/80 hover:bg-rose-100 text-rose-700 border border-rose-200/80"
-                                            >
-                                              <X className="w-3.5 h-3.5" />
-                                              <span>取消投票</span>
-                                            </button>
-                                          ) : (
-                                            <button
-                                              type="button"
-                                              disabled={hasReachedUserLimit}
-                                              onClick={() => handleDirectVote(direction, topic, sub)}
-                                              className={`w-full sm:w-auto py-1.5 px-3.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 transition-all ${
-                                                hasReachedUserLimit
-                                                  ? 'bg-[#EAE6DE] text-[#9BA39D] cursor-not-allowed border border-[#DCD6CC]'
-                                                  : 'bg-[#3D5245] hover:bg-[#2F4036] active:scale-[0.99] text-[#FAF9F6] shadow-sm'
-                                              }`}
-                                            >
-                                              {hasReachedUserLimit ? (
-                                                <>
-                                                  <AlertCircle className="w-3.5 h-3.5" />
-                                                  <span>已達上限</span>
-                                                </>
-                                              ) : (
-                                                <>
-                                                  <ThumbsUp className="w-3.5 h-3.5" />
-                                                  <span>我要投票</span>
-                                                </>
-                                              )}
-                                            </button>
-                                          )}
-                                        </div>
-                                      </div>
-                                    </div>
-                                  );
-                                })}
+                                      );
+                                    })}
+                                  </div>
+                                )}
                               </div>
-                            )}
-                          </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </section>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </section>
                   );
                 })}
               </div>
@@ -1763,15 +1671,13 @@ export default function App() {
           </div>
         )}
 
-        {/* ==================== 管理員後台 ==================== */}
         {activeTab === 'admin' && (
           <div className="space-y-6">
-            {/* 後台標題與全域操作按鈕 */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <h2 className="text-2xl font-bold text-[#3E2F26]">管理員後台</h2>
                 <p className="text-sm text-[#6D5A4C] mt-1">
-                  管理投票基本設定、大方向、主題與小主題內容，所有變更皆自動儲存於瀏覽器。
+                  管理投票基本設定、大方向、主題與小主題內容，所有變更皆即時同步至雲端資料庫。
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2.5">
@@ -1820,7 +1726,6 @@ export default function App() {
               </div>
             </div>
 
-            {/* 1. 活動基本設定 */}
             <section className="bg-white rounded-2xl border border-[#E8DCD0] p-6 shadow-sm">
               <h3 className="text-base font-bold text-[#3E2F26] mb-4 flex items-center gap-2">
                 <Edit3 className="w-4 h-4 text-amber-700" />
@@ -1842,15 +1747,14 @@ export default function App() {
                   />
                 </div>
 
-                {/* 每人投票上限設定 */}
                 <div className="p-4 rounded-xl bg-[#FAF5EE] border border-[#E8DCD0] space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <p className="text-sm font-semibold text-[#3E2F26]">
-                        限制每人最多可投票數
+                        鎖定編輯／投票
                       </p>
                       <p className="text-xs text-[#6D5A4C] mt-0.5">
-                        開啟後，參與者達上限時將無法再投票（取消投票後可重選）。
+                        手動開啟後，前台將立即鎖定，參與者無法再投票或取消。
                       </p>
                     </div>
                     <button
@@ -1932,7 +1836,6 @@ export default function App() {
               </form>
             </section>
 
-            {/* 2. 三層結構管理（大方向 -> 主題 -> 小主題） */}
             <section className="bg-white rounded-2xl border border-[#E8DCD0] p-6 shadow-sm space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
@@ -1962,12 +1865,11 @@ export default function App() {
                 </div>
               ) : (
                 <div className="space-y-6">
-                  {data.directions.map((dir, dIdx) => (
+                  {data.directions.map((dir) => (
                     <div
                       key={dir.id}
                       className="rounded-2xl border-2 border-[#E6D7C8] bg-[#FCF9F5] overflow-hidden"
                     >
-                      {/* 大方向列 */}
                       <div className="px-5 py-4 bg-[#F4ECE3] border-b border-[#E6D7C8] flex flex-col md:flex-row md:items-center justify-between gap-3">
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
@@ -2007,7 +1909,6 @@ export default function App() {
                         </div>
                       </div>
 
-                      {/* 主題列表 */}
                       <div className="p-4 sm:p-5 space-y-4">
                         {dir.topics.length === 0 ? (
                           <div className="text-center py-6 text-xs text-[#8B7361] border border-dashed border-[#DFD1C4] rounded-xl bg-white/60">
@@ -2017,161 +1918,155 @@ export default function App() {
                           dir.topics.map((topic) => {
                             const TopicIcon = getTopicIcon(topic.title);
                             return (
-                            <div
-                              key={topic.id}
-                              className="rounded-xl border border-[#E6D7C8] bg-white overflow-hidden"
-                            >
-                              <div className="px-4 py-3 bg-[#FAF5EE] border-b border-[#EDE1D5] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                                <div className="space-y-0.5">
-                                  <div className="flex flex-wrap items-center gap-2 font-bold text-[#3E2F26] text-sm sm:text-base">
-                                    <TopicIcon className="w-4 h-4 text-amber-700 shrink-0" />
-                                    <span>{topic.title}</span>
-                                    {topic.createdBy && (
-                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-white text-[#7A6454] border border-[#E6D7C8]">
-                                        由 {topic.createdBy} 新增
-                                      </span>
+                              <div
+                                key={topic.id}
+                                className="rounded-xl border border-[#E6D7C8] bg-white overflow-hidden"
+                              >
+                                <div className="px-4 py-3 bg-[#FAF5EE] border-b border-[#EDE1D5] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                                  <div className="space-y-0.5">
+                                    <div className="flex flex-wrap items-center gap-2 font-bold text-[#3E2F26] text-sm sm:text-base">
+                                      <TopicIcon className="w-4 h-4 text-amber-700 shrink-0" />
+                                      <span>{topic.title}</span>
+                                      {topic.createdBy && (
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-white text-[#7A6454] border border-[#E6D7C8]">
+                                          由 {topic.createdBy} 新增
+                                        </span>
+                                      )}
+                                    </div>
+                                    {topic.description && (
+                                      <p className="text-xs text-[#6D5A4C] pl-6">{topic.description}</p>
                                     )}
                                   </div>
-                                  {topic.description && (
-                                    <p className="text-xs text-[#6D5A4C] pl-6">{topic.description}</p>
-                                  )}
-                                </div>
-                                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                                  <button
-                                    type="button"
-                                    onClick={() => openCreateSubtopicModal(dir.id, topic.id)}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-100 text-amber-900 hover:bg-amber-200 transition-colors"
-                                  >
-                                    <Plus className="w-3 h-3" />
-                                    <span>新增小主題</span>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => openEditTopicModal(dir.id, topic)}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-white border border-[#DFD1C4] text-[#4A3528] hover:bg-[#FAF5EE] transition-colors"
-                                  >
-                                    <Edit3 className="w-3 h-3" />
-                                    <span>編輯</span>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => requestDeleteTopic(dir.id, topic)}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-white border border-[#DFD1C4] text-rose-600 hover:bg-rose-50 transition-colors"
-                                  >
-                                    <Trash2 className="w-3 h-3" />
-                                    <span>刪除</span>
-                                  </button>
-                                </div>
-                              </div>
-
-                              {/* 小主題與投票明細列表 */}
-                              <div className="divide-y divide-[#F0E6DC]">
-                                {topic.subtopics.length === 0 ? (
-                                  <div className="px-4 py-5 text-xs text-[#8B7361] text-center">
-                                    此主題下尚無小主題，請點擊「新增小主題」。
+                                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={() => openCreateSubtopicModal(dir.id, topic.id)}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-100 text-amber-900 hover:bg-amber-200 transition-colors"
+                                    >
+                                      <Plus className="w-3 h-3" />
+                                      <span>新增小主題</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => openEditTopicModal(dir.id, topic)}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-white border border-[#DFD1C4] text-[#4A3528] hover:bg-[#FAF5EE] transition-colors"
+                                    >
+                                      <Edit3 className="w-3 h-3" />
+                                      <span>編輯</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => requestDeleteTopic(dir.id, topic)}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-white border border-[#DFD1C4] text-rose-600 hover:bg-rose-50 transition-colors"
+                                    >
+                                      <Trash2 className="w-3 h-3" />
+                                      <span>刪除</span>
+                                    </button>
                                   </div>
-                                ) : (
-                                  topic.subtopics.map((sub) => (
-                                    <div key={sub.id} className="p-4 space-y-3">
-                                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
-                                        <div className="space-y-0.5">
-                                          <div className="flex flex-wrap items-center gap-2">
-                                            <span className="font-semibold text-[#3E2F26] text-sm">
-                                              {sub.title}
-                                            </span>
-                                            {sub.createdBy && (
-                                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#F4ECE3] text-[#7A6454] border border-[#E6D7C8]">
-                                                由 {sub.createdBy} 新增
+                                </div>
+
+                                <div className="divide-y divide-[#F0E6DC]">
+                                  {topic.subtopics.length === 0 ? (
+                                    <div className="px-4 py-5 text-xs text-[#8B7361] text-center">
+                                      此主題下尚無小主題，請點擊「新增小主題」。
+                                    </div>
+                                  ) : (
+                                    topic.subtopics.map((sub) => (
+                                      <div key={sub.id} className="p-4 space-y-3">
+                                        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+                                          <div className="space-y-0.5">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                              <span className="font-semibold text-[#3E2F26] text-sm">
+                                                {sub.title}
                                               </span>
+                                              {sub.createdBy && (
+                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#F4ECE3] text-[#7A6454] border border-[#E6D7C8]">
+                                                  由 {sub.createdBy} 新增
+                                                </span>
+                                              )}
+                                              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200">
+                                                {sub.votes.length} 票
+                                              </span>
+                                            </div>
+                                            {sub.description && (
+                                              <p className="text-xs text-[#6D5A4C]">
+                                                {sub.description}
+                                              </p>
                                             )}
-                                            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200">
-                                              {sub.votes.length} 票
-                                            </span>
                                           </div>
-                                          {sub.description && (
-                                            <p className="text-xs text-[#6D5A4C]">
-                                              {sub.description}
-                                            </p>
+                                          <div className="flex items-center gap-1.5 shrink-0">
+                                            <button
+                                              type="button"
+                                              onClick={() => openEditSubtopicModal(dir.id, topic.id, sub)}
+                                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-white border border-[#DFD1C4] text-[#4A3528] hover:bg-[#FAF5EE] transition-colors"
+                                            >
+                                              <Edit3 className="w-3 h-3" />
+                                              <span>編輯</span>
+                                            </button>
+                                            <button
+                                              type="button"
+                                              onClick={() => requestDeleteSubtopic(dir.id, topic.id, sub)}
+                                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-white border border-[#DFD1C4] text-rose-600 hover:bg-rose-50 transition-colors"
+                                            >
+                                              <Trash2 className="w-3 h-3" />
+                                              <span>刪除</span>
+                                            </button>
+                                          </div>
+                                        </div>
+
+                                        <div className="bg-[#FCF9F5] rounded-lg border border-[#EDE1D5] overflow-hidden">
+                                          {sub.votes.length === 0 ? (
+                                            <div className="px-3 py-2 text-xs text-[#A48B78]">
+                                              尚無投票紀錄
+                                            </div>
+                                          ) : (
+                                            <ul className="divide-y divide-[#F0E6DC]">
+                                              {sub.votes.map((v) => (
+                                                <li
+                                                  key={v.id}
+                                                  className="px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs"
+                                                >
+                                                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                                    <span className="font-semibold text-[#3E2F26]">
+                                                      {v.name}
+                                                    </span>
+                                                    {v.note && (
+                                                      <span className="inline-flex items-center gap-1 text-[#6D5A4C]">
+                                                        <MessageSquare className="w-3 h-3 text-amber-700/70" />
+                                                        {v.note}
+                                                      </span>
+                                                    )}
+                                                    {v.createdAt && (
+                                                      <span className="text-[11px] text-[#A48B78]">
+                                                        {v.createdAt}
+                                                      </span>
+                                                    )}
+                                                  </div>
+                                                  <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                      requestRemoveVote(
+                                                        dir.id,
+                                                        topic.id,
+                                                        sub.id,
+                                                        sub.title,
+                                                        v
+                                                      )
+                                                    }
+                                                    className="self-end sm:self-auto font-medium text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-2 py-0.5 rounded-md transition-colors"
+                                                  >
+                                                    移除投票
+                                                  </button>
+                                                </li>
+                                              ))}
+                                            </ul>
                                           )}
                                         </div>
-                                        <div className="flex items-center gap-1.5 shrink-0">
-                                          <button
-                                            type="button"
-                                            onClick={() =>
-                                              openEditSubtopicModal(dir.id, topic.id, sub)
-                                            }
-                                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-white border border-[#DFD1C4] text-[#4A3528] hover:bg-[#FAF5EE] transition-colors"
-                                          >
-                                            <Edit3 className="w-3 h-3" />
-                                            <span>編輯</span>
-                                          </button>
-                                          <button
-                                            type="button"
-                                            onClick={() =>
-                                              requestDeleteSubtopic(dir.id, topic.id, sub)
-                                            }
-                                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-white border border-[#DFD1C4] text-rose-600 hover:bg-rose-50 transition-colors"
-                                          >
-                                            <Trash2 className="w-3 h-3" />
-                                            <span>刪除</span>
-                                          </button>
-                                        </div>
                                       </div>
-
-                                      {/* 投票者明細 */}
-                                      <div className="bg-[#FCF9F5] rounded-lg border border-[#EDE1D5] overflow-hidden">
-                                        {sub.votes.length === 0 ? (
-                                          <div className="px-3 py-2 text-xs text-[#A48B78]">
-                                            尚無投票紀錄
-                                          </div>
-                                        ) : (
-                                          <ul className="divide-y divide-[#F0E6DC]">
-                                            {sub.votes.map((v) => (
-                                              <li
-                                                key={v.id}
-                                                className="px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs"
-                                              >
-                                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                                  <span className="font-semibold text-[#3E2F26]">
-                                                    {v.name}
-                                                  </span>
-                                                  {v.note && (
-                                                    <span className="inline-flex items-center gap-1 text-[#6D5A4C]">
-                                                      <MessageSquare className="w-3 h-3 text-amber-700/70" />
-                                                      {v.note}
-                                                    </span>
-                                                  )}
-                                                  {v.createdAt && (
-                                                    <span className="text-[11px] text-[#A48B78]">
-                                                      {v.createdAt}
-                                                    </span>
-                                                  )}
-                                                </div>
-                                                <button
-                                                  type="button"
-                                                  onClick={() =>
-                                                    requestRemoveVote(
-                                                      dir.id,
-                                                      topic.id,
-                                                      sub.id,
-                                                      sub.title,
-                                                      v
-                                                    )
-                                                  }
-                                                  className="self-end sm:self-auto font-medium text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-2 py-0.5 rounded-md transition-colors"
-                                                >
-                                                  移除投票
-                                                </button>
-                                              </li>
-                                            ))}
-                                          </ul>
-                                        )}
-                                      </div>
-                                    </div>
-                                  ))
-                                )}
+                                    ))
+                                  )}
+                                </div>
                               </div>
-                            </div>
                             );
                           })
                         )}
@@ -2185,7 +2080,6 @@ export default function App() {
         )}
       </main>
 
-      {/* ==================== 後台：大方向 新增／編輯彈窗 ==================== */}
       {directionModal.open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#3E2F26]/45 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-[#E8DCD0] shadow-xl w-full max-w-md overflow-hidden">
@@ -2260,7 +2154,6 @@ export default function App() {
         </div>
       )}
 
-      {/* ==================== 後台：主題 新增／編輯彈窗 ==================== */}
       {topicModal.open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#3E2F26]/45 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-[#E8DCD0] shadow-xl w-full max-w-md overflow-hidden">
@@ -2346,7 +2239,6 @@ export default function App() {
         </div>
       )}
 
-      {/* ==================== 後台：小主題 新增／編輯彈窗 ==================== */}
       {subtopicModal.open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#3E2F26]/45 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-[#E8DCD0] shadow-xl w-full max-w-md overflow-hidden">
@@ -2439,7 +2331,6 @@ export default function App() {
         </div>
       )}
 
-      {/* ==================== 自訂確認對話框 ==================== */}
       {confirmDialog && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#3E2F26]/45 backdrop-blur-sm">
           <div className="bg-white rounded-2xl border border-[#E8DCD0] shadow-xl w-full max-w-sm p-6 space-y-4">
@@ -2465,7 +2356,6 @@ export default function App() {
         </div>
       )}
 
-      {/* ==================== 通知 Toast ==================== */}
       {toast && (
         <div className="fixed bottom-5 right-5 z-50">
           <div
